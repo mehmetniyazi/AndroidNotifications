@@ -1,0 +1,62 @@
+# ---------- Gradle ----------
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# ---------- Kotlin ----------
+.kotlin/
+
+# ---------- Local config (SDK path, secrets) ----------
+local.properties
+secrets.properties
+*.env
+.env
+
+# ---------- Android Studio / IntelliJ ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+captures/
+.navigation/
+
+# ---------- Native builds ----------
+.externalNativeBuild/
+.cxx/
+
+# ---------- Build outputs ----------
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+output-metadata.json
+release/
+
+# ---------- Signing keys (never commit) ----------
+*.jks
+*.keystore
+keystore.properties
+
+# ---------- Firebase / Google services ----------
+google-services.json
+
+# ---------- Logs & crash files ----------
+*.log
+hs_err_pid*
+replay_pid*
+
+# ---------- Lint ----------
+lint/intermediates/
+lint/generated/
+lint/outputs/
+lint/tmp/
+
+# ---------- OS files ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Claude Code local settings ----------
+.claude/settings.local.json
