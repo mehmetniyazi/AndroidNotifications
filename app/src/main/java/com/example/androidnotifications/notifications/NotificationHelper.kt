@@ -326,6 +326,20 @@ class NotificationHelper(context: Context) {
         }, delayMs)
     }
 
+    /** Posted by [ReminderReceiver] when the scheduled alarm goes off. */
+    fun showReminder() = post(
+        ID_REMINDER,
+        base(NotificationChannels.REMINDERS)
+            .setContentTitle("⏱️ Reminder")
+            .setContentText("This is the reminder you scheduled.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .addAction(
+                R.drawable.ic_notification, "Snooze 10s",
+                actionIntent(NotificationActionReceiver.ACTION_SNOOZE, ID_REMINDER)
+            )
+    )
+
     fun cancelAll() = manager.cancelAll()
 
     // ---------------------------------------------------------------- building blocks
@@ -444,6 +458,7 @@ class NotificationHelper(context: Context) {
         private const val ID_COUNTDOWN = 22
         private const val ID_ONGOING = 30
         private const val ID_DELAYED = 31
+        private const val ID_REMINDER = 40
         private const val ID_GROUP_BASE = 100
         private const val GROUP_KEY = "com.example.androidnotifications.CHAT_GROUP"
     }

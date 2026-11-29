@@ -1,12 +1,16 @@
 package com.example.androidnotifications
 
 import android.Manifest
+import android.app.TimePickerDialog
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.format.DateFormat
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -54,6 +58,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.androidnotifications.notifications.ChannelSettings
 import com.example.androidnotifications.notifications.NotificationChannels
 import com.example.androidnotifications.notifications.NotificationHelper
+import com.example.androidnotifications.notifications.ReminderScheduler
+import java.util.Calendar
 import com.example.androidnotifications.ui.theme.AndroidNotificationsTheme
 
 class MainActivity : ComponentActivity() {
@@ -80,7 +86,7 @@ private data class Demo(
 
 private data class Section(val title: String, val demos: List<Demo>)
 
-private fun sections(helper: NotificationHelper) = listOf(
+private fun sections(context: Context, helper: NotificationHelper) = listOf(
     Section(
         "Sound & feel",
         listOf(
@@ -116,7 +122,41 @@ private fun sections(helper: NotificationHelper) = listOf(
             Demo("⏰", "Delayed", "Arrives 5 seconds later", Color(0xFF3949AB)) { helper.showDelayed() },
         ),
     ),
+    Section(
+        "Scheduling",
+        listOf(
+            Demo("⏱️", "Scheduled reminder", "Pick a time; fires even if the app is closed", Color(0xFF00838F)) {
+                pickReminderTime(context)
+            },
+        ),
+    ),
 )
+
+/** Lets the user pick a time of day and schedules the reminder for its next occurrence. */
+private fun pickReminderTime(context: Context) {
+    val now = Calendar.getInstance()
+    val suggested = (now.clone() as Calendar).apply { add(Calendar.MINUTE, 1) }
+    TimePickerDialog(
+        context,
+        { _, hour, minute ->
+            val at = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, hour)
+                set(Calendar.MINUTE, minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+                if (!after(now)) add(Calendar.DAY_OF_YEAR, 1)
+            }
+            val exact = ReminderScheduler(context).schedule(at.timeInMillis)
+            val time = DateFormat.getTimeFormat(context).format(at.time)
+            val message = if (exact) "Reminder set for $time"
+            else "Reminder set for about $time (allow exact alarms in Settings for on-the-dot timing)"
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        },
+        suggested.get(Calendar.HOUR_OF_DAY),
+        suggested.get(Calendar.MINUTE),
+        DateFormat.is24HourFormat(context),
+    ).show()
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -197,7 +237,7 @@ private fun NotificationDemoScreen(helper: NotificationHelper) {
                     onOpenSystemSettings = { id -> context.startActivity(channelSettings.systemSettingsIntent(id)) },
                 )
             }
-            sections(helper).forEach { section ->
+            sections(context, helper).forEach { section ->
                 item { SectionTitle(section.title) }
                 items(section.demos, key = { it.title }) { demo -> DemoButton(demo) { fire(demo) } }
             }

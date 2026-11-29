@@ -18,6 +18,7 @@ object NotificationChannels {
     const val URGENT = "urgent"
     const val MESSAGES = "messages"
     const val PROGRESS = "progress"
+    const val REMINDERS = "reminders"
 
     /** Display info for the channel switches on the main screen. */
     data class Info(val id: String, val name: String, val description: String)
@@ -29,6 +30,7 @@ object NotificationChannels {
         Info(URGENT, "Urgent alerts", "Heads-up alerts with an alarm sound"),
         Info(MESSAGES, "Messages", "Chat messages with inline reply"),
         Info(PROGRESS, "Progress", "Downloads and long running tasks"),
+        Info(REMINDERS, "Reminders", "Reminders you scheduled for a set time"),
     )
 
     fun nameOf(id: String) = ALL.firstOrNull { it.id == id }?.name ?: id
@@ -75,6 +77,9 @@ object NotificationChannels {
             NotificationChannel(PROGRESS, nameOf(PROGRESS), NotificationManager.IMPORTANCE_LOW).apply {
                 description = descriptionOf(PROGRESS)
                 setSound(null, null)
+            },
+            NotificationChannel(REMINDERS, nameOf(REMINDERS), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = descriptionOf(REMINDERS)
             },
         )
         manager.createNotificationChannels(channels)
