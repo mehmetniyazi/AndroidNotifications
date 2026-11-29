@@ -20,6 +20,7 @@ object NotificationChannels {
     const val PROGRESS = "progress"
     const val REMINDERS = "reminders"
     const val BACKGROUND = "background"
+    const val SYNC = "sync"
 
     /** Display info for the channel switches on the main screen. */
     data class Info(val id: String, val name: String, val description: String)
@@ -33,6 +34,7 @@ object NotificationChannels {
         Info(PROGRESS, "Progress", "Downloads and long running tasks"),
         Info(REMINDERS, "Reminders", "Reminders you scheduled for a set time"),
         Info(BACKGROUND, "Background work", "Results of jobs that ran in the background"),
+        Info(SYNC, "Sync service", "Shown while the foreground sync service runs"),
     )
 
     fun nameOf(id: String) = ALL.firstOrNull { it.id == id }?.name ?: id
@@ -85,6 +87,10 @@ object NotificationChannels {
             },
             NotificationChannel(BACKGROUND, nameOf(BACKGROUND), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = descriptionOf(BACKGROUND)
+            },
+            NotificationChannel(SYNC, nameOf(SYNC), NotificationManager.IMPORTANCE_LOW).apply {
+                description = descriptionOf(SYNC)
+                setSound(null, null)
             },
         )
         manager.createNotificationChannels(channels)

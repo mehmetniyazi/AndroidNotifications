@@ -60,6 +60,7 @@ import com.example.androidnotifications.notifications.ChannelSettings
 import com.example.androidnotifications.notifications.NotificationChannels
 import com.example.androidnotifications.notifications.NotificationHelper
 import com.example.androidnotifications.notifications.ReminderScheduler
+import com.example.androidnotifications.notifications.SyncService
 import java.util.Calendar
 import com.example.androidnotifications.ui.theme.AndroidNotificationsTheme
 
@@ -136,6 +137,16 @@ private fun sections(context: Context, helper: NotificationHelper) = listOf(
             Demo("🔁", "Every 15 minutes", "Periodic check-in until you tap Stop", Color(0xFF455A64)) {
                 BackgroundJobs.startPeriodic(context)
                 Toast.makeText(context, "Check-ins started. First one arrives shortly.", Toast.LENGTH_SHORT).show()
+            },
+        ),
+    ),
+    Section(
+        "Services",
+        listOf(
+            Demo("☁️", "Foreground sync", "Service with pause/stop; keeps running if you close the app", Color(0xFF0277BD)) {
+                if (!SyncService.start(context)) {
+                    Toast.makeText(context, "\"Sync service\" channel is switched off", Toast.LENGTH_SHORT).show()
+                }
             },
         ),
     ),

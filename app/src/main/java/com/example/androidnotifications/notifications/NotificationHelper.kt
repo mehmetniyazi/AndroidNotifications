@@ -1,6 +1,7 @@
 package com.example.androidnotifications.notifications
 
 import android.Manifest
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -361,6 +362,41 @@ class NotificationHelper(context: Context) {
             )
     )
 
+    // ---------------------------------------------------------------- foreground service
+
+    /** The notification [SyncService] runs under: progress plus pause/resume and stop. */
+    fun syncNotification(done: Int, total: Int, paused: Boolean): Notification {
+        val builder = base(NotificationChannels.SYNC)
+            .setContentTitle(if (paused) "Sync paused ⏸️" else "Syncing photos ☁️")
+            .setContentText("$done of $total photos")
+            .setProgress(total, done, false)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            // Show right away instead of the up-to-10s delay Android 12+ may add.
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        if (paused) {
+            builder.addAction(R.drawable.ic_notification, "Resume", serviceIntent(SyncService.ACTION_RESUME))
+        } else {
+            builder.addAction(R.drawable.ic_notification, "Pause", serviceIntent(SyncService.ACTION_PAUSE))
+        }
+        builder.addAction(R.drawable.ic_notification, "Stop", serviceIntent(SyncService.ACTION_STOP))
+        return builder.build()
+    }
+
+    fun updateSync(done: Int, total: Int, paused: Boolean) {
+        if (!hasPermission()) return
+        manager.notify(ID_SYNC, syncNotification(done, total, paused))
+    }
+
+    fun showSyncComplete(total: Int) = post(
+        ID_SYNC_DONE,
+        base(NotificationChannels.SYNC)
+            .setContentTitle("Sync complete ✅")
+            .setContentText("$total photos backed up")
+    )
+
     fun cancelAll() = manager.cancelAll()
 
     // ---------------------------------------------------------------- building blocks
@@ -370,12 +406,13 @@ class NotificationHelper(context: Context) {
         .setContentIntent(openAppIntent())
         .setAutoCancel(true)
 
+    private fun hasPermission() = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+
     /** Posts the notification unless permission is missing or its channel is switched off. */
     private fun post(id: Int, builder: NotificationCompat.Builder): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) return false
+        if (!hasPermission()) return false
         val notification = builder.build()
         val channelId = NotificationCompat.getChannelId(notification)
         if (channelId != null && !channelSettings.isEnabled(channelId)) {
@@ -404,6 +441,12 @@ class NotificationHelper(context: Context) {
                 .putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+
+    private fun serviceIntent(action: String): PendingIntent = PendingIntent.getService(
+        context, action.hashCode(),
+        Intent(context, SyncService::class.java).setAction(action),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     private fun replyAction(notificationId: Int): NotificationCompat.Action {
         val remoteInput = RemoteInput.Builder(NotificationActionReceiver.KEY_TEXT_REPLY)
@@ -482,6 +525,8 @@ class NotificationHelper(context: Context) {
         private const val ID_REMINDER = 40
         private const val ID_BACKGROUND_JOB = 41
         private const val ID_CHECK_IN = 42
+        const val ID_SYNC = 50
+        private const val ID_SYNC_DONE = 51
         private const val ID_GROUP_BASE = 100
         private const val GROUP_KEY = "com.example.androidnotifications.CHAT_GROUP"
     }
