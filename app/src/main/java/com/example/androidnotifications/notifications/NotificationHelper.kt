@@ -340,6 +340,27 @@ class NotificationHelper(context: Context) {
             )
     )
 
+    /** Posted by [NotifyWorker] when the one-off background job finishes. */
+    fun showBackgroundJobDone() = post(
+        ID_BACKGROUND_JOB,
+        base(NotificationChannels.BACKGROUND)
+            .setContentTitle("🛠️ Background job finished")
+            .setContentText("WorkManager ran this even if you closed the app.")
+    )
+
+    /** Posted by [NotifyWorker] every 15 minutes until stopped. */
+    fun showCheckIn() = post(
+        ID_CHECK_IN,
+        base(NotificationChannels.BACKGROUND)
+            .setContentTitle("🔁 Check-in")
+            .setContentText("Your 15-minute check-in. Tap Stop to end them.")
+            .setOnlyAlertOnce(true)
+            .addAction(
+                R.drawable.ic_notification, "Stop check-ins",
+                actionIntent(NotificationActionReceiver.ACTION_STOP_CHECK_INS, ID_CHECK_IN)
+            )
+    )
+
     fun cancelAll() = manager.cancelAll()
 
     // ---------------------------------------------------------------- building blocks
@@ -459,6 +480,8 @@ class NotificationHelper(context: Context) {
         private const val ID_ONGOING = 30
         private const val ID_DELAYED = 31
         private const val ID_REMINDER = 40
+        private const val ID_BACKGROUND_JOB = 41
+        private const val ID_CHECK_IN = 42
         private const val ID_GROUP_BASE = 100
         private const val GROUP_KEY = "com.example.androidnotifications.CHAT_GROUP"
     }

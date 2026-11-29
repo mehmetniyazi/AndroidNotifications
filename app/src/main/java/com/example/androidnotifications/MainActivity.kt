@@ -55,6 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.example.androidnotifications.notifications.BackgroundJobs
 import com.example.androidnotifications.notifications.ChannelSettings
 import com.example.androidnotifications.notifications.NotificationChannels
 import com.example.androidnotifications.notifications.NotificationHelper
@@ -127,6 +128,14 @@ private fun sections(context: Context, helper: NotificationHelper) = listOf(
         listOf(
             Demo("⏱️", "Scheduled reminder", "Pick a time; fires even if the app is closed", Color(0xFF00838F)) {
                 pickReminderTime(context)
+            },
+            Demo("🛠️", "Background job", "WorkManager job; notifies ~10s later, app open or not", Color(0xFF5D4037)) {
+                BackgroundJobs.runOnce(context)
+                Toast.makeText(context, "Job queued. Feel free to close the app.", Toast.LENGTH_SHORT).show()
+            },
+            Demo("🔁", "Every 15 minutes", "Periodic check-in until you tap Stop", Color(0xFF455A64)) {
+                BackgroundJobs.startPeriodic(context)
+                Toast.makeText(context, "Check-ins started. First one arrives shortly.", Toast.LENGTH_SHORT).show()
             },
         ),
     ),
