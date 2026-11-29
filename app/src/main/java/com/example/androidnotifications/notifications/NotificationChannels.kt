@@ -19,6 +19,21 @@ object NotificationChannels {
     const val MESSAGES = "messages"
     const val PROGRESS = "progress"
 
+    /** Display info for the channel switches on the main screen. */
+    data class Info(val id: String, val name: String, val description: String)
+
+    val ALL = listOf(
+        Info(DEFAULT, "General", "Standard notifications"),
+        Info(BUZZ, "Buzzing", "Notifications that vibrate with a strong pattern"),
+        Info(SILENT, "Silent", "No sound, no vibration"),
+        Info(URGENT, "Urgent alerts", "Heads-up alerts with an alarm sound"),
+        Info(MESSAGES, "Messages", "Chat messages with inline reply"),
+        Info(PROGRESS, "Progress", "Downloads and long running tasks"),
+    )
+
+    fun nameOf(id: String) = ALL.firstOrNull { it.id == id }?.name ?: id
+    private fun descriptionOf(id: String) = ALL.first { it.id == id }.description
+
     /** Long-short-short-long pattern: wait, buzz, pause, buzz... (ms). */
     val BUZZ_PATTERN = longArrayOf(0, 600, 150, 200, 150, 200, 150, 600)
 
@@ -32,33 +47,33 @@ object NotificationChannels {
             .build()
 
         val channels = listOf(
-            NotificationChannel(DEFAULT, "General", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Standard notifications"
+            NotificationChannel(DEFAULT, nameOf(DEFAULT), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = descriptionOf(DEFAULT)
             },
-            NotificationChannel(BUZZ, "Buzzing", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Notifications that vibrate with a strong pattern"
+            NotificationChannel(BUZZ, nameOf(BUZZ), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = descriptionOf(BUZZ)
                 enableVibration(true)
                 vibrationPattern = BUZZ_PATTERN
                 enableLights(true)
                 lightColor = 0xFFFF5722.toInt()
             },
-            NotificationChannel(SILENT, "Silent", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "No sound, no vibration"
+            NotificationChannel(SILENT, nameOf(SILENT), NotificationManager.IMPORTANCE_LOW).apply {
+                description = descriptionOf(SILENT)
                 setSound(null, null)
                 enableVibration(false)
             },
-            NotificationChannel(URGENT, "Urgent alerts", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Heads-up alerts with an alarm sound"
+            NotificationChannel(URGENT, nameOf(URGENT), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = descriptionOf(URGENT)
                 setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), alarmAudio)
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 1000, 500, 1000)
                 setBypassDnd(true)
             },
-            NotificationChannel(MESSAGES, "Messages", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Chat messages with inline reply"
+            NotificationChannel(MESSAGES, nameOf(MESSAGES), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = descriptionOf(MESSAGES)
             },
-            NotificationChannel(PROGRESS, "Progress", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Downloads and long running tasks"
+            NotificationChannel(PROGRESS, nameOf(PROGRESS), NotificationManager.IMPORTANCE_LOW).apply {
+                description = descriptionOf(PROGRESS)
                 setSound(null, null)
             },
         )

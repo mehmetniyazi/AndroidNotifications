@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.widget.RemoteViews
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
@@ -30,6 +31,7 @@ class NotificationHelper(context: Context) {
     private val context = context.applicationContext
     private val manager = NotificationManagerCompat.from(this.context)
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val channelSettings = ChannelSettings(this.context)
 
     // ---------------------------------------------------------------- basics
 
@@ -213,7 +215,7 @@ class NotificationHelper(context: Context) {
             )
 
         // Brief indeterminate phase ("connecting"), then determinate steps.
-        post(ID_PROGRESS, builder.setContentText("Connecting…").setProgress(0, 0, true))
+        if (!post(ID_PROGRESS, builder.setContentText("Connecting…").setProgress(0, 0, true))) return
 
         var percent = 0
         val tick = object : Runnable {
@@ -241,7 +243,7 @@ class NotificationHelper(context: Context) {
     /** Visible countdown timer in the notification itself. */
     fun showCountdown() {
         val seconds = 30
-        post(
+        if (!post(
             ID_COUNTDOWN,
             base(NotificationChannels.SILENT)
                 .setContentTitle("Tea timer 🍵")
@@ -251,7 +253,7 @@ class NotificationHelper(context: Context) {
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setTimeoutAfter(seconds * 1000L)
-        )
+        )) return
         mainHandler.postDelayed(
             { post(ID_COUNTDOWN + 1, base(NotificationChannels.BUZZ)
                 .setContentTitle("Tea is ready! 🍵")
@@ -268,13 +270,14 @@ class NotificationHelper(context: Context) {
     fun showGrouped() {
         val names = listOf("Ayşe" to "Did you see the game?", "Mert" to "Pushed the fix 🚀", "Zeynep" to "Coffee at 3?")
         names.forEachIndexed { i, (who, text) ->
-            post(
+            val posted = post(
                 ID_GROUP_BASE + i + 1,
                 base(NotificationChannels.DEFAULT)
                     .setContentTitle(who)
                     .setContentText(text)
                     .setGroup(GROUP_KEY)
             )
+            if (!posted) return
         }
         post(
             ID_GROUP_BASE,
@@ -332,12 +335,24 @@ class NotificationHelper(context: Context) {
         .setContentIntent(openAppIntent())
         .setAutoCancel(true)
 
-    private fun post(id: Int, builder: NotificationCompat.Builder) {
+    /** Posts the notification unless permission is missing or its channel is switched off. */
+    private fun post(id: Int, builder: NotificationCompat.Builder): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
-        ) return
-        manager.notify(id, builder.build())
+        ) return false
+        val notification = builder.build()
+        val channelId = NotificationCompat.getChannelId(notification)
+        if (channelId != null && !channelSettings.isEnabled(channelId)) {
+            Toast.makeText(
+                context,
+                "\"${NotificationChannels.nameOf(channelId)}\" channel is switched off",
+                Toast.LENGTH_SHORT,
+            ).show()
+            return false
+        }
+        manager.notify(id, notification)
+        return true
     }
 
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(

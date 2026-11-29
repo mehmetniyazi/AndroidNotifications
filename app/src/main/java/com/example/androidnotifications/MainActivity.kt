@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,8 +30,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -47,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.example.androidnotifications.notifications.ChannelSettings
 import com.example.androidnotifications.notifications.NotificationChannels
 import com.example.androidnotifications.notifications.NotificationHelper
 import com.example.androidnotifications.ui.theme.AndroidNotificationsTheme
@@ -123,6 +128,18 @@ private fun NotificationDemoScreen(helper: NotificationHelper) {
         PackageManager.PERMISSION_GRANTED
 
     var granted by remember { mutableStateOf(isGranted()) }
+    val channelSettings = remember { ChannelSettings(context) }
+    fun loadChannels() = NotificationChannels.ALL.map { info ->
+        ChannelState(info, channelSettings.isEnabled(info.id), channelSettings.isBlockedBySystem(info.id))
+    }
+    var channels by remember { mutableStateOf(loadChannels()) }
+
+    // The user may change permission or channel settings in system settings; re-read on return.
+    LifecycleResumeEffect(Unit) {
+        granted = isGranted()
+        channels = loadChannels()
+        onPauseOrDispose { }
+    }
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -169,15 +186,19 @@ private fun NotificationDemoScreen(helper: NotificationHelper) {
                     )
                 }) }
             }
+            item { SectionTitle("Channels") }
+            item {
+                ChannelsCard(
+                    channels = channels,
+                    onToggle = { id, on ->
+                        channelSettings.setEnabled(id, on)
+                        channels = loadChannels()
+                    },
+                    onOpenSystemSettings = { id -> context.startActivity(channelSettings.systemSettingsIntent(id)) },
+                )
+            }
             sections(helper).forEach { section ->
-                item {
-                    Text(
-                        section.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
-                    )
-                }
+                item { SectionTitle(section.title) }
                 items(section.demos, key = { it.title }) { demo -> DemoButton(demo) { fire(demo) } }
             }
             item {
@@ -187,6 +208,80 @@ private fun NotificationDemoScreen(helper: NotificationHelper) {
                 ) { Text("Clear all notifications") }
             }
         }
+    }
+}
+
+private data class ChannelState(
+    val info: NotificationChannels.Info,
+    val enabled: Boolean,
+    val blockedBySystem: Boolean,
+)
+
+@Composable
+private fun SectionTitle(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
+    )
+}
+
+/** One switch per channel. A channel blocked in system settings can only be re-enabled there. */
+@Composable
+private fun ChannelsCard(
+    channels: List<ChannelState>,
+    onToggle: (String, Boolean) -> Unit,
+    onOpenSystemSettings: (String) -> Unit,
+) {
+    Card {
+        Column(Modifier.padding(vertical = 4.dp)) {
+            channels.forEachIndexed { index, channel ->
+                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                ChannelRow(channel, onToggle, onOpenSystemSettings)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelRow(
+    channel: ChannelState,
+    onToggle: (String, Boolean) -> Unit,
+    onOpenSystemSettings: (String) -> Unit,
+) {
+    val id = channel.info.id
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                if (channel.blockedBySystem) onOpenSystemSettings(id) else onToggle(id, !channel.enabled)
+            }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(channel.info.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+            if (channel.blockedBySystem) {
+                Text(
+                    "Blocked in system settings. Tap to open them.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            } else {
+                Text(
+                    channel.info.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = channel.enabled && !channel.blockedBySystem,
+            onCheckedChange = { on -> onToggle(id, on) },
+            enabled = !channel.blockedBySystem,
+        )
     }
 }
 
