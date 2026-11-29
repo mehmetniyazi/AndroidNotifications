@@ -148,9 +148,26 @@ private fun sections(context: Context, helper: NotificationHelper) = listOf(
                     Toast.makeText(context, "\"Sync service\" channel is switched off", Toast.LENGTH_SHORT).show()
                 }
             },
+            Demo("📞", "Incoming call", "Full-screen call in 5s. Lock your phone to see it", Color(0xFF2E7D32)) {
+                startIncomingCall(context, helper)
+            },
         ),
     ),
 )
+
+/** Android 14+ lets users revoke full-screen intents; send them to the toggle if it's off. */
+private fun startIncomingCall(context: Context, helper: NotificationHelper) {
+    if (!helper.canUseFullScreenIntent() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        Toast.makeText(context, "Allow full-screen notifications, then try again", Toast.LENGTH_LONG).show()
+        context.startActivity(
+            Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+                .setData(Uri.fromParts("package", context.packageName, null))
+        )
+        return
+    }
+    helper.showIncomingCall()
+    Toast.makeText(context, "Calling in 5 seconds. Lock the screen now!", Toast.LENGTH_SHORT).show()
+}
 
 /** Lets the user pick a time of day and schedules the reminder for its next occurrence. */
 private fun pickReminderTime(context: Context) {

@@ -21,6 +21,7 @@ object NotificationChannels {
     const val REMINDERS = "reminders"
     const val BACKGROUND = "background"
     const val SYNC = "sync"
+    const val CALLS = "calls"
 
     /** Display info for the channel switches on the main screen. */
     data class Info(val id: String, val name: String, val description: String)
@@ -35,6 +36,7 @@ object NotificationChannels {
         Info(REMINDERS, "Reminders", "Reminders you scheduled for a set time"),
         Info(BACKGROUND, "Background work", "Results of jobs that ran in the background"),
         Info(SYNC, "Sync service", "Shown while the foreground sync service runs"),
+        Info(CALLS, "Incoming calls", "Full-screen ringing call alerts"),
     )
 
     fun nameOf(id: String) = ALL.firstOrNull { it.id == id }?.name ?: id
@@ -49,6 +51,11 @@ object NotificationChannels {
 
         val alarmAudio = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+
+        val ringtoneAudio = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
@@ -91,6 +98,12 @@ object NotificationChannels {
             NotificationChannel(SYNC, nameOf(SYNC), NotificationManager.IMPORTANCE_LOW).apply {
                 description = descriptionOf(SYNC)
                 setSound(null, null)
+            },
+            NotificationChannel(CALLS, nameOf(CALLS), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = descriptionOf(CALLS)
+                setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), ringtoneAudio)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 800, 800, 800, 800)
             },
         )
         manager.createNotificationChannels(channels)

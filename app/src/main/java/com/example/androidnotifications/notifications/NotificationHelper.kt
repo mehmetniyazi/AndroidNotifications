@@ -22,6 +22,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.IconCompat
+import com.example.androidnotifications.IncomingCallActivity
 import androidx.core.graphics.createBitmap
 import com.example.androidnotifications.MainActivity
 import com.example.androidnotifications.R
@@ -397,6 +399,40 @@ class NotificationHelper(context: Context) {
             .setContentText("$total photos backed up")
     )
 
+    // ---------------------------------------------------------------- full-screen intent
+
+    /** True if Android lets this app open a full-screen intent (users can revoke it on 14+). */
+    fun canUseFullScreenIntent(): Boolean = manager.canUseFullScreenIntent()
+
+    /**
+     * A ringing call: on a locked or idle screen the system opens [IncomingCallActivity]
+     * straight away; while the phone is in use it shows as a heads-up with Answer/Decline.
+     */
+    fun showIncomingCall(delayMs: Long = 5_000L) {
+        mainHandler.postDelayed({
+            val caller = "Ayşe"
+            val person = Person.Builder()
+                .setName(caller)
+                .setIcon(IconCompat.createWithBitmap(makeAvatar(Color.parseColor("#43A047"), "A")))
+                .setImportant(true)
+                .build()
+            val decline = actionIntent(NotificationActionReceiver.ACTION_DECLINE_CALL, ID_CALL)
+            post(
+                ID_CALL,
+                base(NotificationChannels.CALLS)
+                    .setContentText("Incoming call")
+                    .setStyle(NotificationCompat.CallStyle.forIncomingCall(person, decline, callIntent(caller, answered = true)))
+                    .setFullScreenIntent(callIntent(caller, answered = false), true)
+                    .setContentIntent(callIntent(caller, answered = false))
+                    .setCategory(NotificationCompat.CATEGORY_CALL)
+                    .setPriority(NotificationCompat.PRIORITY_MAX)
+                    .setOngoing(true)
+                    .setAutoCancel(false)
+                    .setTimeoutAfter(30_000)
+            )
+        }, delayMs)
+    }
+
     fun cancelAll() = manager.cancelAll()
 
     // ---------------------------------------------------------------- building blocks
@@ -441,6 +477,15 @@ class NotificationHelper(context: Context) {
                 .putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+
+    private fun callIntent(caller: String, answered: Boolean): PendingIntent = PendingIntent.getActivity(
+        context, if (answered) 1 else 0,
+        Intent(context, IncomingCallActivity::class.java)
+            .putExtra(IncomingCallActivity.EXTRA_CALLER, caller)
+            .putExtra(IncomingCallActivity.EXTRA_ANSWERED, answered)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     private fun serviceIntent(action: String): PendingIntent = PendingIntent.getService(
         context, action.hashCode(),
@@ -527,6 +572,7 @@ class NotificationHelper(context: Context) {
         private const val ID_CHECK_IN = 42
         const val ID_SYNC = 50
         private const val ID_SYNC_DONE = 51
+        const val ID_CALL = 60
         private const val ID_GROUP_BASE = 100
         private const val GROUP_KEY = "com.example.androidnotifications.CHAT_GROUP"
     }
