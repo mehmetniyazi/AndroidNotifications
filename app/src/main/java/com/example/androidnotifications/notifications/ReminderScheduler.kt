@@ -48,6 +48,8 @@ class ReminderScheduler(context: Context) {
     fun canScheduleExact(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
+    // Same request code and intent every time, so there is only ever one reminder:
+    // scheduling again replaces the previous alarm, and cancel() matches it.
     private fun pendingIntent(): PendingIntent = PendingIntent.getBroadcast(
         context, 0,
         Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_FIRE),
