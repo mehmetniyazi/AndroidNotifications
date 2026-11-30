@@ -33,6 +33,8 @@ object BackgroundJobs {
         val request = PeriodicWorkRequestBuilder<NotifyWorker>(15, TimeUnit.MINUTES)
             .setInputData(workDataOf(NotifyWorker.KEY_MODE to NotifyWorker.MODE_PERIODIC))
             .build()
+        // KEEP: if check-ins are already scheduled, starting again leaves the existing
+        // schedule alone instead of resetting its 15-minute timer.
         WorkManager.getInstance(context)
             .enqueueUniquePeriodicWork(PERIODIC_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
     }
