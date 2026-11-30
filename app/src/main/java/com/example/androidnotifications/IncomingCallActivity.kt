@@ -71,6 +71,8 @@ class IncomingCallActivity : ComponentActivity() {
     /** Answer tapped in the notification while this screen is already open. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Keep the latest intent so onCreate() reads EXTRA_ANSWERED = true if the
+        // activity is recreated (e.g. on rotation) after the call was answered.
         setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_ANSWERED, false)) {
             answered = true
