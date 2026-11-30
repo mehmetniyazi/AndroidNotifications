@@ -26,6 +26,8 @@ class SyncService : Service() {
 
     private val tick = object : Runnable {
         override fun run() {
+            // While paused the loop simply stops re-posting itself; setPaused(false)
+            // posts it again, so there is never more than one tick in flight.
             if (paused) return
             done++
             if (done >= TOTAL) {
