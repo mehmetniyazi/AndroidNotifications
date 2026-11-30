@@ -106,6 +106,9 @@ object NotificationChannels {
                 vibrationPattern = longArrayOf(0, 800, 800, 800, 800)
             },
         )
+        // Safe to call on every launch: existing channels are left as they are, and only
+        // their name and description get updated. Changing sound, vibration or importance
+        // here has no effect on an installed app until the channel is deleted or renamed.
         manager.createNotificationChannels(channels)
     }
 }
